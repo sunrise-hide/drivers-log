@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vehicle Manager">
+    <title>Driver's log</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #fafafa;
+            --accent-primary: #1e88e5;
+            --accent-secondary: #1976d2;
+            --accent-success: #43a047;
+            --accent-warning: #fb8c00;
+            --accent-danger: #e53935;
+            --text-primary: #212121;
+            --text-secondary: #616161;
+            --text-muted: #9e9e9e;
+            --border-color: #e0e0e0;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 背景アニメーション（無効化） */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            z-index: -1;
+        }
+
+        @keyframes backgroundMove {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(10%, 10%); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0;
+            min-height: 100vh;
+            background: var(--bg-primary);
+        }
+
+        /* ヘッダー */
+        .header {
+            background: linear-gradient(135deg, #1e88e5 0%, #1976d2 100%);
+            color: white;
+            border-radius: 0;
+            padding: 2.5rem 2rem;
+            text-align: center;
+            margin-bottom: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 1rem;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #14b8a6 0%, #3b82f6 100%);
+            color: white;
+            padding: 0.5rem 1.25rem;
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 700;
+            margin-top: 1rem;
+            box-shadow: 0 4px 12px rgba(20, 184, 166, 0.3);
+        }
+
+        /* タブナビゲーション */
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--card-bg);
+            padding: 0.75rem;
+            border-radius: 0;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .tab {
+            padding: 0.875rem 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+        }
+
+        .tab:hover {
+            background: var(--bg-tertiary);
+            color: var(--accent-primary);
+        }
+
+        .tab.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(30, 136, 229, 0.3);
+        }
+
+        .content {
+            animation: fadeIn 0.5s ease-out;
+            padding: 1.5rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* カードスタイル */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        }
+
+        .section-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 2rem;
+            background: linear-gradient(180deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            border-radius: 999px;
+        }
+
+        /* 車両ボタン */
+        .vehicle-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .vehicle-btn {
+            padding: 1.5rem 1.25rem;
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .vehicle-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(30, 136, 229, 0.08) 0%, rgba(25, 118, 210, 0.08) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .vehicle-btn:hover::before {
+            opacity: 1;
+        }
+
+        .vehicle-btn:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 136, 229, 0.2);
+        }
+
+        .vehicle-btn.selected {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 16px rgba(30, 136, 229, 0.3);
+        }
+
+        /* フォーム */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            background: var(--bg-tertiary);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        /* ボタン */
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(30, 136, 229, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(30, 136, 229, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-success) 0%, #388e3c 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(67, 160, 71, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(67, 160, 71, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-danger) 0%, #c62828 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(229, 57, 53, 0.3);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(229, 57, 53, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+            border-color: var(--text-muted);
+        }
+
+        /* レコードカード */
+        .record-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+            border-left: 4px solid var(--accent-primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .record-card:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .record-date {
+            font-weight: 700;
+            color: var(--accent-primary);
+            font-size: 1.125rem;
+        }
+
+        .record-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .record-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+        }
+
+        .record-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .record-value {
+            font-weight: 700;
+            color: var(--text-primary);
+            font-size: 1.125rem;
+        }
+
+        .highway-fee {
+            background: linear-gradient(135deg, #00acc1 0%, #0097a7 100%);
+            color: white;
+            padding: 0.5rem 0.875rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            display: inline-block;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0, 172, 193, 0.25);
+        }
+
+        /* 統計グリッド */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #1e88e5 0%, #1976d2 100%);
+            color: white;
+            padding: 1.75rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(30, 136, 229, 0.25);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(30, 136, 229, 0.35);
+        }
+
+        .stat-card.highway {
+            background: linear-gradient(135deg, #00acc1 0%, #0097a7 100%);
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+
+        /* モーダル */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            border-radius: 16px;
+            max-width: 550px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+            animation: scaleIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-header {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+        }
+
+        /* 通知 */
+        #notificationOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #notificationOverlay.show {
+            display: flex;
+        }
+
+        .notification-dialog {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+            animation: scaleIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .notification-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-bottom: 1.25rem;
+            color: var(--text-primary);
+        }
+
+        .notification-message {
+            margin-bottom: 2rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            white-space: pre-line;
+        }
+
+        .notification-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .notification-btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            min-width: 120px;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .notification-btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(30, 136, 229, 0.3);
+        }
+
+        .notification-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(30, 136, 229, 0.4);
+        }
+
+        .notification-btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .notification-btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        .status-area {
+            margin-top: 1.25rem;
+            padding: 1.25rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: none;
+            border-left: 4px solid;
+        }
+
+        .status-area.success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-success);
+            border-color: var(--accent-success);
+            display: block;
+        }
+
+        .status-area.error {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--accent-danger);
+            border-color: var(--accent-danger);
+            display: block;
+        }
+
+        .status-area.info {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            display: block;
+        }
+
+        .no-vehicle {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--text-muted);
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            border: 2px dashed var(--border-color);
+        }
+
+        .no-vehicle h3 {
+            margin-bottom: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 1.125rem;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--accent-danger);
+            cursor: pointer;
+            font-size: 1.5rem;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+            transform: scale(1.15);
+        }
+
+        .edit-btn {
+            background: none;
+            border: none;
+            color: var(--accent-primary);
+            cursor: pointer;
+            font-size: 1.5rem;
+            padding: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .edit-btn:hover {
+            background: rgba(30, 136, 229, 0.15);
+            transform: scale(1.15);
+        }
+
+        .fuel-efficiency {
+            background: linear-gradient(135deg, var(--accent-success) 0%, #388e3c 100%);
+            color: white;
+            padding: 0.625rem 1rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            display: inline-block;
+            box-shadow: 0 2px 8px rgba(67, 160, 71, 0.25);
+        }
+
+        .data-management {
+            display: flex;
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .data-management .btn {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .chart-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-top: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .chart-container h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .data-textarea {
+            width: 100%;
+            min-height: 160px;
+            padding: 1.25rem;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            font-size: 0.875rem;
+            margin-bottom: 1.25rem;
+            resize: vertical;
+            color: var(--text-primary);
+        }
+
+        .data-textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        .load-more-btn {
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .header {
+                padding: 2rem 1.5rem;
+            }
+
+            .tabs {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 10px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .data-management {
+                flex-direction: column;
+            }
+
+            .vehicle-buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .section-title {
+                font-size: 1.5rem;
+            }
+
+            .stat-value {
+                font-size: 2rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+        }
+
+        /* スクロールバー */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+    </style>
+</head>
+<body>
+    <div id="notificationOverlay">
+        <div class="notification-dialog">
+            <div id="notificationTitle" class="notification-title"></div>
+            <div id="notificationMessage" class="notification-message"></div>
+            <div id="notificationButtons" class="notification-buttons"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🚗 Driver's log 🏍️</h1>
+            <p>クルマとバイクの運行・ETC・メンテナンス記録を一元管理</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="operation">📍 運行記録</button>
+            <button class="tab" data-tab="maintenance">🔧 メンテナンス</button>
+            <button class="tab" data-tab="statistics">📊 統計・分析</button>
+            <button class="tab" data-tab="vehicles">🚙 車両管理</button>
+            <button class="tab" data-tab="data">💾 データ管理</button>
+        </div>
+
+        <div class="content">
+            <!-- 運行記録タブ -->
+            <div id="operation" class="tab-content active">
+                <div class="card">
+                    <h2 class="section-title">車両を選択</h2>
+                    <div class="vehicle-buttons" id="operationVehicleButtons"></div>
+                </div>
+
+                <div id="operationForm" style="display: none;">
+                    <div class="card">
+                        <h2 class="section-title">運行記録を追加</h2>
+                        <form id="operationFormElement">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>📅 日時</label>
+                                    <input type="datetime-local" id="opDateTime" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>📍 行き先</label>
+                                    <input type="text" id="opDestination" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>🛣️ 走行距離 (km)</label>
+                                    <input type="number" step="0.1" id="opDistance" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>📏 総走行距離 (km)</label>
+                                    <input type="number" step="0.1" id="opTotalDistance" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>🛣️ 高速料金 (円)</label>
+                                    <input type="number" id="opHighwayFee" placeholder="0">
+                                </div>
+                                <div class="form-group">
+                                    <label>🅿️ 駐車料金 (円)</label>
+                                    <input type="number" id="opParkingFee" placeholder="0">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>📝 メモ</label>
+                                <textarea id="opMemo" rows="3" placeholder="例：東名高速利用、首都高経由など"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">✅ 記録を追加</button>
+                        </form>
+                    </div>
+
+                    <div id="operationRecords"></div>
+                </div>
+            </div>
+
+            <!-- メンテナンスタブ -->
+            <div id="maintenance" class="tab-content">
+                <div class="card">
+                    <h2 class="section-title">車両を選択</h2>
+                    <div class="vehicle-buttons" id="maintenanceVehicleButtons"></div>
+                </div>
+
+                <div id="maintenanceForm" style="display: none;">
+                    <div class="card">
+                        <h2 class="section-title">メンテナンス記録を追加</h2>
+                        <form id="maintenanceFormElement">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>📅 日時</label>
+                                    <input type="datetime-local" id="mtDateTime" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>🔖 種類</label>
+                                    <select id="mtType" required>
+                                        <option value="給油">⛽ 給油</option>
+                                        <option value="洗車">🚿 洗車</option>
+                                        <option value="空気圧チェック">💨 空気圧チェック</option>
+                                        <option value="オイル交換">🛢️ オイル交換</option>
+                                        <option value="タイヤ交換">🛞 タイヤ交換</option>
+                                        <option value="車検・点検">📋 車検・点検</option>
+                                        <option value="修理">🔧 修理</option>
+                                        <option value="その他">📝 その他</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>💰 費用 (円)</label>
+                                    <input type="number" id="mtCost" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>📏 走行距離時点 (km)</label>
+                                    <input type="number" step="0.1" id="mtMileage">
+                                </div>
+                            </div>
+                            <div id="fuelFields" class="form-row" style="display: none;">
+                                <div class="form-group">
+                                    <label>⛽ 給油量 (L)</label>
+                                    <input type="number" step="0.1" id="mtFuelAmount">
+                                </div>
+                                <div class="form-group">
+                                    <label>💵 燃料単価 (円/L)</label>
+                                    <input type="number" step="0.1" id="mtFuelPrice">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>📝 詳細・メモ</label>
+                                <textarea id="mtMemo" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">✅ 記録を追加</button>
+                        </form>
+                    </div>
+
+                    <div id="maintenanceRecords"></div>
+                </div>
+            </div>
+
+            <!-- 統計タブ -->
+            <div id="statistics" class="tab-content">
+                <div class="card">
+                    <h2 class="section-title">車両を選択</h2>
+                    <div class="vehicle-buttons" id="statsVehicleButtons"></div>
+                </div>
+
+                <div id="statsDisplay" style="display: none;">
+                    <div class="card">
+                        <h2 class="section-title">統計情報</h2>
+                        <div class="stats-grid" id="statsGrid"></div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h3>📈 月別費用推移</h3>
+                        <div id="monthlyCosts"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3>🛣️ 月別高速料金推移</h3>
+                        <div id="monthlyHighwayFees"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3>⛽ 燃費推移</h3>
+                        <div id="fuelEfficiencyChart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 車両管理タブ -->
+            <div id="vehicles" class="tab-content">
+                <div class="card">
+                    <h2 class="section-title">登録車両一覧</h2>
+                    <button class="btn btn-primary" onclick="showAddVehicleModal()" style="margin-bottom: 2rem; width: 100%;">
+                        ➕ 新しい車両を追加
+                    </button>
+                    <div id="vehiclesList"></div>
+                </div>
+            </div>
+
+            <!-- データ管理タブ -->
+            <div id="data" class="tab-content">
+                <div class="card">
+                    <h2 class="section-title">データ管理</h2>
+                    
+                    <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">📊 データ概要</h3>
+                    <div id="dataOverview" style="margin-bottom: 2rem;"></div>
+                </div>
+
+                <div class="card" style="border-left: 4px solid var(--accent-success);">
+                    <h3 style="margin-bottom: 1.25rem; color: var(--accent-success); font-size: 1.25rem; font-weight: 700;">🔄 端末間データ移行</h3>
+                    <p style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+                        <strong>この方法が最も確実です。画面内に結果が表示されます。</strong>
+                    </p>
+                    
+                    <div style="margin-bottom: 2rem;">
+                        <label style="font-weight: 600; display: block; margin-bottom: 1rem; color: var(--text-secondary);">手順1: データをコピー</label>
+                        <button class="btn btn-success" onclick="copyDataToClipboard()" style="width: 100%;">
+                            📋 現在のデータをクリップボードにコピー
+                        </button>
+                        <div id="copyStatus" class="status-area"></div>
+                    </div>
+
+                    <div>
+                        <label style="font-weight: 600; display: block; margin-bottom: 1rem; color: var(--text-secondary);">手順2: データを貼り付け</label>
+                        <textarea id="pasteArea" class="data-textarea" placeholder="コピーしたJSONデータをここに貼り付けてください"></textarea>
+                        
+                        <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" onclick="testPasteArea()" style="flex: 1; min-width: 160px;">
+                                🔍 データ確認
+                            </button>
+                            <button class="btn btn-primary" onclick="importFromPaste()" style="flex: 2; min-width: 160px;">
+                                📥 インポート実行
+                            </button>
+                        </div>
+                        
+                        <div id="pasteStatus" class="status-area"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">📁 ファイル操作</h3>
+                    <div class="data-management">
+                        <button class="btn btn-success" onclick="exportData()">📤 エクスポート</button>
+                        <label class="btn btn-primary" style="cursor: pointer;">
+                            📥 インポート
+                            <input type="file" id="importFile" style="display: none;" accept=".json">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="card" style="border-left: 4px solid var(--accent-danger);">
+                    <h3 style="margin-bottom: 1.25rem; color: var(--accent-danger); font-size: 1.25rem; font-weight: 700;">⚠️ 危険な操作</h3>
+                    <button class="btn btn-danger" onclick="clearAllData()" style="width: 100%;">🗑️ 全データ削除</button>
+                    <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 1rem;">
+                        この操作は取り消せません。事前にデータをエクスポートしてください。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 車両追加モーダル -->
+    <div id="addVehicleModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">新しい車両を追加</div>
+            <form id="addVehicleForm">
+                <div class="form-group">
+                    <label>🚗 車両種類</label>
+                    <select id="vehicleType" required>
+                        <option value="car">🚗 クルマ</option>
+                        <option value="bike">🏍️ バイク</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📛 車両名</label>
+                    <input type="text" id="vehicleName" placeholder="例: マイカー、通勤バイク" required>
+                </div>
+                <div class="form-group">
+                    <label>🏭 メーカー・車種</label>
+                    <input type="text" id="vehicleModel" placeholder="例: トヨタ プリウス、ホンダ PCX">
+                </div>
+                <div class="form-group">
+                    <label>📏 現在の総走行距離 (km)</label>
+                    <input type="number" step="0.1" id="vehicleMileage" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label>⛽ 燃料タンク容量 (L)</label>
+                    <input type="number" step="0.1" id="vehicleTankCapacity" placeholder="例: 50">
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">✅ 追加</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal()">❌ キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 運行記録編集モーダル -->
+    <div id="editOperationModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">運行記録を編集</div>
+            <form id="editOperationForm">
+                <input type="hidden" id="editOpId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>📅 日時</label>
+                        <input type="datetime-local" id="editOpDateTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label>📍 行き先</label>
+                        <input type="text" id="editOpDestination" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>🛣️ 走行距離 (km)</label>
+                        <input type="number" step="0.1" id="editOpDistance" required>
+                    </div>
+                    <div class="form-group">
+                        <label>📏 総走行距離 (km)</label>
+                        <input type="number" step="0.1" id="editOpTotalDistance" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>🛣️ 高速料金 (円)</label>
+                        <input type="number" id="editOpHighwayFee" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label>🅿️ 駐車料金 (円)</label>
+                        <input type="number" id="editOpParkingFee" placeholder="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>📝 メモ</label>
+                    <textarea id="editOpMemo" rows="3"></textarea>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">✅ 保存</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeEditOperationModal()">❌ キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- メンテナンス記録編集モーダル -->
+    <div id="editMaintenanceModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">メンテナンス記録を編集</div>
+            <form id="editMaintenanceForm">
+                <input type="hidden" id="editMtId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>📅 日時</label>
+                        <input type="datetime-local" id="editMtDateTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label>🔖 種類</label>
+                        <select id="editMtType" required>
+                            <option value="給油">⛽ 給油</option>
+                            <option value="洗車">🚿 洗車</option>
+                            <option value="空気圧チェック">💨 空気圧チェック</option>
+                            <option value="オイル交換">🛢️ オイル交換</option>
+                            <option value="タイヤ交換">🛞 タイヤ交換</option>
+                            <option value="車検・点検">📋 車検・点検</option>
+                            <option value="修理">🔧 修理</option>
+                            <option value="その他">📝 その他</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>💰 費用 (円)</label>
+                        <input type="number" id="editMtCost" required>
+                    </div>
+                    <div class="form-group">
+                        <label>📏 走行距離時点 (km)</label>
+                        <input type="number" step="0.1" id="editMtMileage">
+                    </div>
+                </div>
+                <div id="editFuelFields" class="form-row" style="display: none;">
+                    <div class="form-group">
+                        <label>⛽ 給油量 (L)</label>
+                        <input type="number" step="0.1" id="editMtFuelAmount">
+                    </div>
+                    <div class="form-group">
+                        <label>💵 燃料単価 (円/L)</label>
+                        <input type="number" step="0.1" id="editMtFuelPrice">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>📝 詳細・メモ</label>
+                    <textarea id="editMtMemo" rows="3"></textarea>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">✅ 保存</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeEditMaintenanceModal()">❌ キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 前回と同じJavaScriptコード（パフォーマンス最適化版）を使用
+        const PERFORMANCE_CONFIG = {
+            INITIAL_DISPLAY_LIMIT: 20,
+            LOAD_MORE_INCREMENT: 20,
+            DEBOUNCE_DELAY: 300,
+            STATS_MONTH_LIMIT: 12,
+            CACHE_DURATION: 5000
+        };
+
+        let vehicles = [];
+        let operationRecords = [];
+        let maintenanceRecords = [];
+        let selectedVehicle = null;
+        let operationDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+        let maintenanceDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+        let statsCache = { data: null, timestamp: 0, vehicleId: null };
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        function showNotification(title, message, isConfirm = false, callback = null) {
+            const overlay = document.getElementById('notificationOverlay');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+            const buttonsEl = document.getElementById('notificationButtons');
+
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+            buttonsEl.innerHTML = '';
+
+            if (isConfirm) {
+                const cancelBtn = document.createElement('button');
+                cancelBtn.className = 'notification-btn notification-btn-secondary';
+                cancelBtn.textContent = 'キャンセル';
+                cancelBtn.onclick = () => {
+                    overlay.classList.remove('show');
+                    if (callback) callback(false);
+                };
+
+                const confirmBtn = document.createElement('button');
+                confirmBtn.className = 'notification-btn notification-btn-primary';
+                confirmBtn.textContent = 'OK';
+                confirmBtn.onclick = () => {
+                    overlay.classList.remove('show');
+                    if (callback) callback(true);
+                };
+
+                buttonsEl.appendChild(cancelBtn);
+                buttonsEl.appendChild(confirmBtn);
+            } else {
+                const okBtn = document.createElement('button');
+                okBtn.className = 'notification-btn notification-btn-primary';
+                okBtn.textContent = 'OK';
+                okBtn.onclick = () => {
+                    overlay.classList.remove('show');
+                    if (callback) callback();
+                };
+
+                buttonsEl.appendChild(okBtn);
+            }
+
+            overlay.classList.add('show');
+        }
+
+        function showStatus(elementId, message, type = 'info') {
+            const statusEl = document.getElementById(elementId);
+            if (!statusEl) return;
+            statusEl.className = `status-area ${type}`;
+            statusEl.textContent = message;
+            statusEl.style.display = 'block';
+            if (type === 'success' || type === 'info') {
+                setTimeout(() => { statusEl.style.display = 'none'; }, 5000);
+            }
+        }
+
+        function loadData() {
+            try {
+                const savedVehicles = localStorage.getItem('vehicleManagerPro_vehicles');
+                const savedOperation = localStorage.getItem('vehicleManagerPro_operationRecords');
+                const savedMaintenance = localStorage.getItem('vehicleManagerPro_maintenanceRecords');
+                if (savedVehicles) vehicles = JSON.parse(savedVehicles);
+                if (savedOperation) operationRecords = JSON.parse(savedOperation);
+                if (savedMaintenance) maintenanceRecords = JSON.parse(savedMaintenance);
+            } catch (error) {
+                console.error('データ読み込みエラー:', error);
+            }
+        }
+
+        const saveData = debounce(() => {
+            try {
+                localStorage.setItem('vehicleManagerPro_vehicles', JSON.stringify(vehicles));
+                localStorage.setItem('vehicleManagerPro_operationRecords', JSON.stringify(operationRecords));
+                localStorage.setItem('vehicleManagerPro_maintenanceRecords', JSON.stringify(maintenanceRecords));
+                statsCache = { data: null, timestamp: 0, vehicleId: null };
+            } catch (error) {
+                console.error('データ保存エラー:', error);
+            }
+        }, PERFORMANCE_CONFIG.DEBOUNCE_DELAY);
+
+        function refreshAllScreens() {
+            renderVehicleButtons('operationVehicleButtons', 'operation');
+            renderVehicleButtons('maintenanceVehicleButtons', 'maintenance');
+            renderVehicleButtons('statsVehicleButtons', 'stats');
+            document.getElementById('operationForm').style.display = 'none';
+            document.getElementById('maintenanceForm').style.display = 'none';
+            document.getElementById('statsDisplay').style.display = 'none';
+            document.getElementById('operationRecords').innerHTML = '';
+            document.getElementById('maintenanceRecords').innerHTML = '';
+            renderVehiclesList();
+            renderDataOverview();
+            selectedVehicle = null;
+            operationDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+            maintenanceDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+        }
+
+        function testPasteArea() {
+            const pasteArea = document.getElementById('pasteArea');
+            const data = pasteArea.value;
+            if (data.length === 0) {
+                showStatus('pasteStatus', '❌ データが空です。', 'error');
+                return;
+            }
+            showStatus('pasteStatus', `✅ データ確認OK\n文字数: ${data.length}文字`, 'info');
+        }
+
+        function importFromPaste() {
+            const pasteArea = document.getElementById('pasteArea');
+            const pastedData = pasteArea.value.trim();
+            if (!pastedData) {
+                showStatus('pasteStatus', '⚠️ データが空です。', 'error');
+                return;
+            }
+            if (!pastedData.startsWith('{')) {
+                showStatus('pasteStatus', '⚠️ データ形式エラー。', 'error');
+                return;
+            }
+            try {
+                const importData = JSON.parse(pastedData);
+                if (!importData.vehicles || !Array.isArray(importData.vehicles)) {
+                    showStatus('pasteStatus', '⚠️ データ構造エラー', 'error');
+                    return;
+                }
+                const vehicleCount = importData.vehicles.length;
+                const opCount = (importData.operationRecords && Array.isArray(importData.operationRecords)) ? importData.operationRecords.length : 0;
+                const mtCount = (importData.maintenanceRecords && Array.isArray(importData.maintenanceRecords)) ? importData.maintenanceRecords.length : 0;
+                const confirmMessage = `以下のデータをインポートします\n\n車両: ${vehicleCount}台\n運行記録: ${opCount}件\nメンテナンス記録: ${mtCount}件\n\nよろしいですか？`;
+                showNotification('データインポート確認', confirmMessage, true, (confirmed) => {
+                    if (!confirmed) {
+                        showStatus('pasteStatus', 'キャンセルしました。', 'info');
+                        return;
+                    }
+                    try {
+                        vehicles = importData.vehicles;
+                        operationRecords = importData.operationRecords || [];
+                        maintenanceRecords = importData.maintenanceRecords || [];
+                        saveData();
+                        refreshAllScreens();
+                        pasteArea.value = '';
+                        showStatus('pasteStatus', `✅ インポート完了！`, 'success');
+                        setTimeout(() => { switchTab('vehicles'); }, 1000);
+                    } catch (error) {
+                        showStatus('pasteStatus', `❌ インポート処理エラー`, 'error');
+                    }
+                });
+            } catch (error) {
+                showStatus('pasteStatus', `❌ データ解析エラー`, 'error');
+            }
+        }
+
+        function copyDataToClipboard() {
+            const exportData = {
+                vehicles: vehicles,
+                operationRecords: operationRecords,
+                maintenanceRecords: maintenanceRecords,
+                exportDate: new Date().toISOString(),
+                version: '1.1'
+            };
+            const dataStr = JSON.stringify(exportData, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(dataStr).then(() => {
+                    showStatus('copyStatus', '✅ データをクリップボードにコピーしました！', 'success');
+                }).catch(() => {
+                    fallbackCopyToClipboard(dataStr);
+                });
+            } else {
+                fallbackCopyToClipboard(dataStr);
+            }
+        }
+
+        function fallbackCopyToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-999999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand("copy");
+                showStatus('copyStatus', '✅ データをコピーしました！', 'success');
+            } catch (err) {
+                showStatus('copyStatus', '❌ コピーに失敗しました。', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            if (tabName === 'operation') {
+                renderVehicleButtons('operationVehicleButtons', 'operation');
+            } else if (tabName === 'maintenance') {
+                renderVehicleButtons('maintenanceVehicleButtons', 'maintenance');
+            } else if (tabName === 'statistics') {
+                renderVehicleButtons('statsVehicleButtons', 'stats');
+            } else if (tabName === 'vehicles') {
+                renderVehiclesList();
+            } else if (tabName === 'data') {
+                renderDataOverview();
+            }
+        }
+
+        function renderVehicleButtons(containerId, context) {
+            const container = document.getElementById(containerId);
+            if (!vehicles || vehicles.length === 0) {
+                container.innerHTML = `<div class="no-vehicle"><h3>登録された車両がありません</h3><p>「車両管理」タブから車両を追加してください</p></div>`;
+                return;
+            }
+            container.innerHTML = vehicles.map(vehicle => `
+                <button class="vehicle-btn ${selectedVehicle?.id === vehicle.id ? 'selected' : ''}" 
+                        onclick="selectVehicle('${vehicle.id}', '${context}')">
+                    ${vehicle.type === 'car' ? '🚗' : '🏍️'} ${vehicle.name}
+                    <br><small style="opacity: 0.8; font-size: 0.95rem;">${Number(vehicle.mileage || 0).toLocaleString()} km</small>
+                </button>
+            `).join('');
+        }
+
+        function selectVehicle(vehicleId, context) {
+            selectedVehicle = vehicles.find(v => v.id === vehicleId);
+            if (!selectedVehicle) return;
+            operationDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+            maintenanceDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+            if (context === 'operation') {
+                renderVehicleButtons('operationVehicleButtons', 'operation');
+                document.getElementById('operationForm').style.display = 'block';
+                document.getElementById('opDateTime').value = new Date().toISOString().slice(0, 16);
+                document.getElementById('opTotalDistance').value = selectedVehicle.mileage || 0;
+                renderOperationRecords();
+            } else if (context === 'maintenance') {
+                renderVehicleButtons('maintenanceVehicleButtons', 'maintenance');
+                document.getElementById('maintenanceForm').style.display = 'block';
+                document.getElementById('mtDateTime').value = new Date().toISOString().slice(0, 16);
+                document.getElementById('mtMileage').value = selectedVehicle.mileage || 0;
+                handleMaintenanceTypeChange();
+                renderMaintenanceRecords();
+            } else if (context === 'stats') {
+                renderVehicleButtons('statsVehicleButtons', 'stats');
+                document.getElementById('statsDisplay').style.display = 'block';
+                renderStatistics();
+            }
+        }
+
+        function showAddVehicleModal() {
+            document.getElementById('addVehicleModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('addVehicleModal').classList.remove('active');
+        }
+
+        function addVehicle(event) {
+            event.preventDefault();
+            const vehicle = {
+                id: Date.now().toString(),
+                type: document.getElementById('vehicleType').value,
+                name: document.getElementById('vehicleName').value,
+                model: document.getElementById('vehicleModel').value,
+                mileage: parseFloat(document.getElementById('vehicleMileage').value) || 0,
+                tankCapacity: parseFloat(document.getElementById('vehicleTankCapacity').value) || null,
+                createdAt: new Date().toISOString()
+            };
+            vehicles.push(vehicle);
+            saveData();
+            closeModal();
+            document.getElementById('addVehicleForm').reset();
+            refreshAllScreens();
+            showNotification('成功', '車両を追加しました！');
+        }
+
+        function renderVehiclesList() {
+            const container = document.getElementById('vehiclesList');
+            if (!vehicles || vehicles.length === 0) {
+                container.innerHTML = `<div class="no-vehicle"><h3>登録された車両がありません</h3><p>上のボタンから車両を追加してください</p></div>`;
+                return;
+            }
+            container.innerHTML = vehicles.map(vehicle => {
+                const fuelEfficiency = calculateLatestFuelEfficiency(vehicle.id);
+                return `
+                    <div class="record-card">
+                        <div class="record-header">
+                            <div>
+                                <span style="font-size: 2.5rem; margin-right: 1rem;">${vehicle.type === 'car' ? '🚗' : '🏍️'}</span>
+                                <span class="record-date">${vehicle.name}</span>
+                            </div>
+                            <button class="delete-btn" onclick="deleteVehicle('${vehicle.id}')">🗑️</button>
+                        </div>
+                        <div class="record-details">
+                            <div class="record-detail">
+                                <span class="record-label">メーカー・車種</span>
+                                <span class="record-value">${vehicle.model || '未登録'}</span>
+                            </div>
+                            <div class="record-detail">
+                                <span class="record-label">総走行距離</span>
+                                <span class="record-value">${Number(vehicle.mileage || 0).toLocaleString()} km</span>
+                            </div>
+                            <div class="record-detail">
+                                <span class="record-label">登録日</span>
+                                <span class="record-value">${new Date(vehicle.createdAt).toLocaleDateString('ja-JP')}</span>
+                            </div>
+                            ${fuelEfficiency ? `
+                            <div class="record-detail">
+                                <span class="record-label">最新燃費</span>
+                                <span class="record-value fuel-efficiency">${fuelEfficiency.toFixed(1)} km/L</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteVehicle(vehicleId) {
+            showNotification('確認', 'この車両を削除しますか？関連する記録も全て削除されます。', true, (confirmed) => {
+                if (!confirmed) return;
+                vehicles = vehicles.filter(v => v.id !== vehicleId);
+                operationRecords = operationRecords.filter(r => r.vehicleId !== vehicleId);
+                maintenanceRecords = maintenanceRecords.filter(r => r.vehicleId !== vehicleId);
+                saveData();
+                if (selectedVehicle?.id === vehicleId) {
+                    selectedVehicle = null;
+                }
+                refreshAllScreens();
+            });
+        }
+
+        function handleMaintenanceTypeChange() {
+            const mtType = document.getElementById('mtType');
+            const fuelFields = document.getElementById('fuelFields');
+            const fuelAmountInput = document.getElementById('mtFuelAmount');
+            const fuelPriceInput = document.getElementById('mtFuelPrice');
+            if (!mtType) return;
+            if (mtType.value === '給油') {
+                fuelFields.style.display = 'grid';
+                fuelAmountInput.required = true;
+                fuelPriceInput.required = true;
+            } else {
+                fuelFields.style.display = 'none';
+                fuelAmountInput.required = false;
+                fuelPriceInput.required = false;
+            }
+        }
+
+        function addOperationRecord(event) {
+            event.preventDefault();
+            if (!selectedVehicle) {
+                showNotification('エラー', '先に車両を選択してください。');
+                return;
+            }
+            const record = {
+                id: Date.now().toString(),
+                vehicleId: selectedVehicle.id,
+                dateTime: document.getElementById('opDateTime').value,
+                destination: document.getElementById('opDestination').value,
+                distance: parseFloat(document.getElementById('opDistance').value) || 0,
+                totalDistance: parseFloat(document.getElementById('opTotalDistance').value) || 0,
+                highwayFee: parseInt(document.getElementById('opHighwayFee').value) || 0,
+                parkingFee: parseInt(document.getElementById('opParkingFee').value) || 0,
+                memo: document.getElementById('opMemo').value
+            };
+            operationRecords.unshift(record);
+            const vehicleIndex = vehicles.findIndex(v => v.id === selectedVehicle.id);
+            if (vehicleIndex !== -1) {
+                vehicles[vehicleIndex].mileage = record.totalDistance;
+                selectedVehicle = vehicles[vehicleIndex];
+            }
+            saveData();
+            operationDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+            renderOperationRecords();
+            document.getElementById('operationFormElement').reset();
+            document.getElementById('opDateTime').value = new Date().toISOString().slice(0, 16);
+            document.getElementById('opTotalDistance').value = selectedVehicle.mileage || 0;
+            showNotification('成功', '運行記録を追加しました！');
+        }
+
+        function renderOperationRecords() {
+            const container = document.getElementById('operationRecords');
+            if (!selectedVehicle) {
+                container.innerHTML = '';
+                return;
+            }
+            const allRecords = operationRecords
+                .filter(r => r.vehicleId === selectedVehicle.id)
+                .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime)); // 日時順（新しい順）
+            const displayRecords = allRecords.slice(0, operationDisplayLimit);
+            const hasMore = allRecords.length > operationDisplayLimit;
+            if (allRecords.length === 0) {
+                container.innerHTML = '<div class="no-vehicle"><p>まだ記録がありません</p></div>';
+                return;
+            }
+            let html = '<div class="card"><h3 style="margin-bottom: 1.5rem; color: var(--text-primary); font-weight: 700;">📋 記録一覧（最新' + operationDisplayLimit + '件を表示）</h3>';
+            html += displayRecords.map(record => {
+                const totalFees = (record.highwayFee || 0) + (record.parkingFee || 0);
+                return `
+                    <div class="record-card">
+                        <div class="record-header">
+                            <span class="record-date">${new Date(record.dateTime).toLocaleString('ja-JP')}</span>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="edit-btn" onclick="editOperationRecord('${record.id}')" title="編集">✏️</button>
+                                <button class="delete-btn" onclick="deleteOperationRecord('${record.id}')" title="削除">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="record-details">
+                            <div class="record-detail">
+                                <span class="record-label">行き先</span>
+                                <span class="record-value">${record.destination}</span>
+                            </div>
+                            <div class="record-detail">
+                                <span class="record-label">走行距離</span>
+                                <span class="record-value">${Number(record.distance || 0).toLocaleString()} km</span>
+                            </div>
+                            <div class="record-detail">
+                                <span class="record-label">総走行距離</span>
+                                <span class="record-value">${Number(record.totalDistance || 0).toLocaleString()} km</span>
+                            </div>
+                            ${record.highwayFee ? `
+                            <div class="record-detail">
+                                <span class="record-label">🛣️ 高速料金</span>
+                                <span class="record-value highway-fee">¥${Number(record.highwayFee).toLocaleString()}</span>
+                            </div>
+                            ` : ''}
+                            ${record.parkingFee ? `
+                            <div class="record-detail">
+                                <span class="record-label">🅿️ 駐車料金</span>
+                                <span class="record-value">¥${Number(record.parkingFee).toLocaleString()}</span>
+                            </div>
+                            ` : ''}
+                            ${totalFees > 0 ? `
+                            <div class="record-detail">
+                                <span class="record-label">💰 合計費用</span>
+                                <span class="record-value" style="color: var(--accent-danger); font-size: 1.25rem; font-weight: 800;">¥${totalFees.toLocaleString()}</span>
+                            </div>
+                            ` : ''}
+                            ${record.memo ? `
+                            <div class="record-detail" style="grid-column: 1 / -1;">
+                                <span class="record-label">メモ</span>
+                                <span class="record-value">${record.memo}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            if (hasMore) {
+                html += `
+                    <div class="load-more-btn">
+                        <button class="btn btn-secondary" onclick="loadMoreOperationRecords()">
+                            📄 もっと見る（残り${allRecords.length - operationDisplayLimit}件）
+                        </button>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function loadMoreOperationRecords() {
+            operationDisplayLimit += PERFORMANCE_CONFIG.LOAD_MORE_INCREMENT;
+            renderOperationRecords();
+        }
+
+        function deleteOperationRecord(recordId) {
+            showNotification('確認', 'この記録を削除しますか？', true, (confirmed) => {
+                if (!confirmed) return;
+                operationRecords = operationRecords.filter(r => r.id !== recordId);
+                saveData();
+                renderOperationRecords();
+            });
+        }
+
+        function editOperationRecord(recordId) {
+            const record = operationRecords.find(r => r.id === recordId);
+            if (!record) return;
+
+            document.getElementById('editOpId').value = record.id;
+            document.getElementById('editOpDateTime').value = record.dateTime;
+            document.getElementById('editOpDestination').value = record.destination;
+            document.getElementById('editOpDistance').value = record.distance;
+            document.getElementById('editOpTotalDistance').value = record.totalDistance;
+            document.getElementById('editOpHighwayFee').value = record.highwayFee || 0;
+            document.getElementById('editOpParkingFee').value = record.parkingFee || 0;
+            document.getElementById('editOpMemo').value = record.memo || '';
+
+            document.getElementById('editOperationModal').classList.add('active');
+        }
+
+        function closeEditOperationModal() {
+            document.getElementById('editOperationModal').classList.remove('active');
+        }
+
+        function updateOperationRecord(event) {
+            event.preventDefault();
+            
+            const recordId = document.getElementById('editOpId').value;
+            const recordIndex = operationRecords.findIndex(r => r.id === recordId);
+            
+            if (recordIndex === -1) {
+                showNotification('エラー', '記録が見つかりません。');
+                return;
+            }
+
+            const updatedRecord = {
+                id: recordId,
+                vehicleId: operationRecords[recordIndex].vehicleId,
+                dateTime: document.getElementById('editOpDateTime').value,
+                destination: document.getElementById('editOpDestination').value,
+                distance: parseFloat(document.getElementById('editOpDistance').value) || 0,
+                totalDistance: parseFloat(document.getElementById('editOpTotalDistance').value) || 0,
+                highwayFee: parseInt(document.getElementById('editOpHighwayFee').value) || 0,
+                parkingFee: parseInt(document.getElementById('editOpParkingFee').value) || 0,
+                memo: document.getElementById('editOpMemo').value
+            };
+
+            operationRecords[recordIndex] = updatedRecord;
+
+            const vehicleIndex = vehicles.findIndex(v => v.id === selectedVehicle.id);
+            if (vehicleIndex !== -1) {
+                vehicles[vehicleIndex].mileage = updatedRecord.totalDistance;
+                selectedVehicle = vehicles[vehicleIndex];
+            }
+
+            saveData();
+            closeEditOperationModal();
+            renderOperationRecords();
+            showNotification('成功', '運行記録を更新しました！');
+        }
+
+        function addMaintenanceRecord(event) {
+            event.preventDefault();
+            if (!selectedVehicle) {
+                showNotification('エラー', '先に車両を選択してください。');
+                return;
+            }
+            const type = document.getElementById('mtType').value;
+            const record = {
+                id: Date.now().toString(),
+                vehicleId: selectedVehicle.id,
+                dateTime: document.getElementById('mtDateTime').value,
+                type: type,
+                cost: parseInt(document.getElementById('mtCost').value || '0', 10),
+                mileage: parseFloat(document.getElementById('mtMileage').value) || null,
+                memo: document.getElementById('mtMemo').value,
+                fuelAmount: type === '給油' ? parseFloat(document.getElementById('mtFuelAmount').value) : null,
+                fuelPrice: type === '給油' ? parseFloat(document.getElementById('mtFuelPrice').value) : null
+            };
+            maintenanceRecords.unshift(record);
+            saveData();
+            maintenanceDisplayLimit = PERFORMANCE_CONFIG.INITIAL_DISPLAY_LIMIT;
+            renderMaintenanceRecords();
+            document.getElementById('maintenanceFormElement').reset();
+            document.getElementById('mtDateTime').value = new Date().toISOString().slice(0, 16);
+            document.getElementById('mtMileage').value = selectedVehicle.mileage || 0;
+            document.getElementById('fuelFields').style.display = 'none';
+            showNotification('成功', 'メンテナンス記録を追加しました！');
+        }
+
+        function renderMaintenanceRecords() {
+            const container = document.getElementById('maintenanceRecords');
+            if (!selectedVehicle) {
+                container.innerHTML = '';
+                return;
+            }
+            const allRecords = maintenanceRecords
+                .filter(r => r.vehicleId === selectedVehicle.id)
+                .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime)); // 日時順（新しい順）
+            const displayRecords = allRecords.slice(0, maintenanceDisplayLimit);
+            const hasMore = allRecords.length > maintenanceDisplayLimit;
+            if (allRecords.length === 0) {
+                container.innerHTML = '<div class="no-vehicle"><p>まだ記録がありません</p></div>';
+                return;
+            }
+            let html = '<div class="card"><h3 style="margin-bottom: 1.5rem; color: var(--text-primary); font-weight: 700;">📋 記録一覧（最新' + maintenanceDisplayLimit + '件を表示）</h3>';
+            html += displayRecords.map(record => {
+                const fuelEfficiency = record.fuelAmount ? calculateFuelEfficiencyForRecord(record) : null;
+                return `
+                    <div class="record-card">
+                        <div class="record-header">
+                            <span class="record-date">${new Date(record.dateTime).toLocaleString('ja-JP')}</span>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="edit-btn" onclick="editMaintenanceRecord('${record.id}')" title="編集">✏️</button>
+                                <button class="delete-btn" onclick="deleteMaintenanceRecord('${record.id}')" title="削除">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="record-details">
+                            <div class="record-detail">
+                                <span class="record-label">種類</span>
+                                <span class="record-value">${record.type}</span>
+                            </div>
+                            <div class="record-detail">
+                                <span class="record-label">費用</span>
+                                <span class="record-value">¥${Number(record.cost || 0).toLocaleString()}</span>
+                            </div>
+                            ${record.mileage ? `
+                            <div class="record-detail">
+                                <span class="record-label">走行距離時点</span>
+                                <span class="record-value">${Number(record.mileage || 0).toLocaleString()} km</span>
+                            </div>
+                            ` : ''}
+                            ${record.fuelAmount ? `
+                            <div class="record-detail">
+                                <span class="record-label">給油量</span>
+                                <span class="record-value">${record.fuelAmount} L</span>
+                            </div>
+                            ` : ''}
+                            ${record.fuelPrice ? `
+                            <div class="record-detail">
+                                <span class="record-label">燃料単価</span>
+                                <span class="record-value">¥${record.fuelPrice}/L</span>
+                            </div>
+                            ` : ''}
+                            ${fuelEfficiency ? `
+                            <div class="record-detail">
+                                <span class="record-label">燃費</span>
+                                <span class="record-value fuel-efficiency">${fuelEfficiency.toFixed(1)} km/L</span>
+                            </div>
+                            ` : ''}
+                            ${record.memo ? `
+                            <div class="record-detail" style="grid-column: 1 / -1;">
+                                <span class="record-label">詳細・メモ</span>
+                                <span class="record-value">${record.memo}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            if (hasMore) {
+                html += `
+                    <div class="load-more-btn">
+                        <button class="btn btn-secondary" onclick="loadMoreMaintenanceRecords()">
+                            📄 もっと見る（残り${allRecords.length - maintenanceDisplayLimit}件）
+                        </button>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function loadMoreMaintenanceRecords() {
+            maintenanceDisplayLimit += PERFORMANCE_CONFIG.LOAD_MORE_INCREMENT;
+            renderMaintenanceRecords();
+        }
+
+        function deleteMaintenanceRecord(recordId) {
+            showNotification('確認', 'この記録を削除しますか？', true, (confirmed) => {
+                if (!confirmed) return;
+                maintenanceRecords = maintenanceRecords.filter(r => r.id !== recordId);
+                saveData();
+                renderMaintenanceRecords();
+            });
+        }
+
+        function editMaintenanceRecord(recordId) {
+            const record = maintenanceRecords.find(r => r.id === recordId);
+            if (!record) return;
+
+            document.getElementById('editMtId').value = record.id;
+            document.getElementById('editMtDateTime').value = record.dateTime;
+            document.getElementById('editMtType').value = record.type;
+            document.getElementById('editMtCost').value = record.cost;
+            document.getElementById('editMtMileage').value = record.mileage || '';
+            document.getElementById('editMtMemo').value = record.memo || '';
+            document.getElementById('editMtFuelAmount').value = record.fuelAmount || '';
+            document.getElementById('editMtFuelPrice').value = record.fuelPrice || '';
+
+            handleEditMaintenanceTypeChange();
+            document.getElementById('editMaintenanceModal').classList.add('active');
+        }
+
+        function closeEditMaintenanceModal() {
+            document.getElementById('editMaintenanceModal').classList.remove('active');
+        }
+
+        function handleEditMaintenanceTypeChange() {
+            const mtType = document.getElementById('editMtType');
+            const fuelFields = document.getElementById('editFuelFields');
+            const fuelAmountInput = document.getElementById('editMtFuelAmount');
+            const fuelPriceInput = document.getElementById('editMtFuelPrice');
+            
+            if (!mtType) return;
+
+            if (mtType.value === '給油') {
+                fuelFields.style.display = 'grid';
+                fuelAmountInput.required = true;
+                fuelPriceInput.required = true;
+            } else {
+                fuelFields.style.display = 'none';
+                fuelAmountInput.required = false;
+                fuelPriceInput.required = false;
+            }
+        }
+
+        function updateMaintenanceRecord(event) {
+            event.preventDefault();
+            
+            const recordId = document.getElementById('editMtId').value;
+            const recordIndex = maintenanceRecords.findIndex(r => r.id === recordId);
+            
+            if (recordIndex === -1) {
+                showNotification('エラー', '記録が見つかりません。');
+                return;
+            }
+
+            const type = document.getElementById('editMtType').value;
+            const updatedRecord = {
+                id: recordId,
+                vehicleId: maintenanceRecords[recordIndex].vehicleId,
+                dateTime: document.getElementById('editMtDateTime').value,
+                type: type,
+                cost: parseInt(document.getElementById('editMtCost').value || '0', 10),
+                mileage: parseFloat(document.getElementById('editMtMileage').value) || null,
+                memo: document.getElementById('editMtMemo').value,
+                fuelAmount: type === '給油' ? parseFloat(document.getElementById('editMtFuelAmount').value) : null,
+                fuelPrice: type === '給油' ? parseFloat(document.getElementById('editMtFuelPrice').value) : null
+            };
+
+            maintenanceRecords[recordIndex] = updatedRecord;
+
+            saveData();
+            closeEditMaintenanceModal();
+            renderMaintenanceRecords();
+            showNotification('成功', 'メンテナンス記録を更新しました！');
+        }
+
+        function calculateFuelEfficiencyForRecord(fuelRecord) {
+            if (!fuelRecord.fuelAmount || !fuelRecord.mileage) return null;
+            const vehicleFuelRecords = maintenanceRecords
+                .filter(r => r.vehicleId === fuelRecord.vehicleId && r.type === '給油' && r.mileage)
+                .sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+            const currentIndex = vehicleFuelRecords.findIndex(r => r.id === fuelRecord.id);
+            if (currentIndex <= 0) return null;
+            const previousRecord = vehicleFuelRecords[currentIndex - 1];
+            const distanceTraveled = fuelRecord.mileage - previousRecord.mileage;
+            if (distanceTraveled <= 0) return null;
+            return distanceTraveled / fuelRecord.fuelAmount;
+        }
+
+        function calculateLatestFuelEfficiency(vehicleId) {
+            const fuelRecords = maintenanceRecords
+                .filter(r => r.vehicleId === vehicleId && r.type === '給油' && r.mileage && r.fuelAmount)
+                .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+            if (fuelRecords.length < 2) return null;
+            const latest = fuelRecords[0];
+            const previous = fuelRecords[1];
+            const distanceTraveled = latest.mileage - previous.mileage;
+            if (distanceTraveled <= 0) return null;
+            return distanceTraveled / latest.fuelAmount;
+        }
+
+        function calculateAverageFuelEfficiency(vehicleId) {
+            const fuelRecords = maintenanceRecords
+                .filter(r => r.vehicleId === vehicleId && r.type === '給油' && r.mileage && r.fuelAmount)
+                .sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+            if (fuelRecords.length < 2) return null;
+            let totalDistance = 0;
+            let totalFuel = 0;
+            for (let i = 1; i < fuelRecords.length; i++) {
+                const distance = fuelRecords[i].mileage - fuelRecords[i-1].mileage;
+                if (distance > 0) {
+                    totalDistance += distance;
+                    totalFuel += fuelRecords[i].fuelAmount;
+                }
+            }
+            return totalFuel > 0 ? totalDistance / totalFuel : null;
+        }
+
+        function renderStatistics() {
+            if (!selectedVehicle) return;
+            const now = Date.now();
+            if (statsCache.vehicleId === selectedVehicle.id && statsCache.timestamp > 0 && (now - statsCache.timestamp < PERFORMANCE_CONFIG.CACHE_DURATION)) {
+                renderStatsFromCache();
+                return;
+            }
+            const opRecords = operationRecords.filter(r => r.vehicleId === selectedVehicle.id);
+            const mtRecords = maintenanceRecords.filter(r => r.vehicleId === selectedVehicle.id);
+            const totalDistance = opRecords.reduce((sum, r) => sum + (r.distance || 0), 0);
+            const totalCost = mtRecords.reduce((sum, r) => sum + (r.cost || 0), 0);
+            const totalHighwayFee = opRecords.reduce((sum, r) => sum + (r.highwayFee || 0), 0);
+            const totalParkingFee = opRecords.reduce((sum, r) => sum + (r.parkingFee || 0), 0);
+            const avgDistance = opRecords.length > 0 ? totalDistance / opRecords.length : 0;
+            const avgFuelEfficiency = calculateAverageFuelEfficiency(selectedVehicle.id);
+            const now2 = new Date();
+            const monthKey = now2.toISOString().substring(0, 7);
+            const monthlyOpRecords = opRecords.filter(r => r.dateTime?.startsWith(monthKey));
+            const monthlyDistance = monthlyOpRecords.reduce((sum, r) => sum + (r.distance || 0), 0);
+            const monthlyCost = mtRecords.filter(r => r.dateTime?.startsWith(monthKey)).reduce((sum, r) => sum + (r.cost || 0), 0);
+            const monthlyHighwayFee = monthlyOpRecords.reduce((sum, r) => sum + (r.highwayFee || 0), 0);
+            statsCache = {
+                vehicleId: selectedVehicle.id,
+                timestamp: now,
+                data: {
+                    totalDistance,
+                    totalCost,
+                    totalHighwayFee,
+                    totalParkingFee,
+                    avgDistance,
+                    avgFuelEfficiency,
+                    monthlyDistance,
+                    monthlyCost,
+                    monthlyHighwayFee,
+                    opRecordsCount: opRecords.length,
+                    mtRecords: mtRecords
+                }
+            };
+            renderStatsFromCache();
+        }
+
+        function renderStatsFromCache() {
+            if (!statsCache.data) return;
+            const { totalDistance, totalCost, totalHighwayFee, totalParkingFee, avgDistance, avgFuelEfficiency, monthlyDistance, monthlyCost, monthlyHighwayFee, opRecordsCount, mtRecords } = statsCache.data;
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">総走行距離</div>
+                    <div class="stat-value">${Number(selectedVehicle.mileage || 0).toLocaleString()} km</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">運行回数</div>
+                    <div class="stat-value">${opRecordsCount} 回</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">総メンテナンス費用</div>
+                    <div class="stat-value">¥${Number(totalCost || 0).toLocaleString()}</div>
+                </div>
+                <div class="stat-card highway">
+                    <div class="stat-label">🛣️ 総高速料金</div>
+                    <div class="stat-value">¥${Number(totalHighwayFee || 0).toLocaleString()}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">🅿️ 総駐車料金</div>
+                    <div class="stat-value">¥${Number(totalParkingFee || 0).toLocaleString()}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">平均走行距離/回</div>
+                    <div class="stat-value">${avgDistance.toFixed(1)} km</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">今月の走行距離</div>
+                    <div class="stat-value">${monthlyDistance.toFixed(1)} km</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">今月の維持費</div>
+                    <div class="stat-value">¥${Number(monthlyCost || 0).toLocaleString()}</div>
+                </div>
+                <div class="stat-card highway">
+                    <div class="stat-label">今月の高速料金</div>
+                    <div class="stat-value">¥${Number(monthlyHighwayFee || 0).toLocaleString()}</div>
+                </div>
+                ${avgFuelEfficiency ? `
+                <div class="stat-card">
+                    <div class="stat-label">平均燃費</div>
+                    <div class="stat-value">${avgFuelEfficiency.toFixed(1)} km/L</div>
+                </div>
+                ` : ''}
+            `;
+            const monthlyCosts = {};
+            mtRecords.forEach(record => {
+                if (!record.dateTime) return;
+                const month = record.dateTime.substring(0, 7);
+                monthlyCosts[month] = (monthlyCosts[month] || 0) + (record.cost || 0);
+            });
+            const monthlyContainer = document.getElementById('monthlyCosts');
+            const sortedMonths = Object.keys(monthlyCosts).sort().reverse();
+            if (sortedMonths.length === 0) {
+                monthlyContainer.innerHTML = '<div class="no-vehicle"><p>メンテナンス記録がありません</p></div>';
+            } else {
+                monthlyContainer.innerHTML = sortedMonths.slice(0, PERFORMANCE_CONFIG.STATS_MONTH_LIMIT).map(month => `
+                    <div class="record-card">
+                        <div class="record-header">
+                            <span class="record-date">${month}</span>
+                            <span class="record-value">¥${monthlyCosts[month].toLocaleString()}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            const opRecords = operationRecords.filter(r => r.vehicleId === selectedVehicle.id);
+            const monthlyHighwayFees = {};
+            opRecords.forEach(record => {
+                if (!record.dateTime || !record.highwayFee) return;
+                const month = record.dateTime.substring(0, 7);
+                monthlyHighwayFees[month] = (monthlyHighwayFees[month] || 0) + (record.highwayFee || 0);
+            });
+            const highwayContainer = document.getElementById('monthlyHighwayFees');
+            const sortedHighwayMonths = Object.keys(monthlyHighwayFees).sort().reverse();
+            if (sortedHighwayMonths.length === 0) {
+                highwayContainer.innerHTML = '<div class="no-vehicle"><p>高速料金の記録がありません</p></div>';
+            } else {
+                highwayContainer.innerHTML = sortedHighwayMonths.slice(0, PERFORMANCE_CONFIG.STATS_MONTH_LIMIT).map(month => `
+                    <div class="record-card">
+                        <div class="record-header">
+                            <span class="record-date">${month}</span>
+                            <span class="record-value highway-fee">¥${monthlyHighwayFees[month].toLocaleString()}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            renderFuelEfficiencyChart();
+        }
+
+        function renderFuelEfficiencyChart() {
+            const container = document.getElementById('fuelEfficiencyChart');
+            const fuelRecords = maintenanceRecords
+                .filter(r => r.vehicleId === selectedVehicle.id && r.type === '給油' && r.mileage && r.fuelAmount)
+                .sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+            if (fuelRecords.length < 2) {
+                container.innerHTML = '<div class="no-vehicle"><p>燃費データが不足しています（給油記録が2回以上必要）</p></div>';
+                return;
+            }
+            const efficiencyData = [];
+            for (let i = 1; i < fuelRecords.length; i++) {
+                const distance = fuelRecords[i].mileage - fuelRecords[i-1].mileage;
+                if (distance > 0) {
+                    const efficiency = distance / fuelRecords[i].fuelAmount;
+                    efficiencyData.push({
+                        date: new Date(fuelRecords[i].dateTime).toLocaleDateString('ja-JP'),
+                        efficiency: efficiency
+                    });
+                }
+            }
+            if (efficiencyData.length === 0) {
+                container.innerHTML = '<div class="no-vehicle"><p>燃費データが計算できませんでした</p></div>';
+                return;
+            }
+            const displayData = efficiencyData.slice(-PERFORMANCE_CONFIG.STATS_MONTH_LIMIT);
+            container.innerHTML = displayData.map(data => `
+                <div class="record-card">
+                    <div class="record-header">
+                        <span class="record-date">${data.date}</span>
+                        <span class="record-value fuel-efficiency">${data.efficiency.toFixed(1)} km/L</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderDataOverview() {
+            const totalVehicles = vehicles.length;
+            const totalOperations = operationRecords.length;
+            const totalMaintenance = maintenanceRecords.length;
+            const totalCost = maintenanceRecords.reduce((sum, r) => sum + (r.cost || 0), 0);
+            const totalHighwayFee = operationRecords.reduce((sum, r) => sum + (r.highwayFee || 0), 0);
+            document.getElementById('dataOverview').innerHTML = `
+                <div class="record-details">
+                    <div class="record-detail">
+                        <span class="record-label">登録車両数</span>
+                        <span class="record-value">${totalVehicles} 台</span>
+                    </div>
+                    <div class="record-detail">
+                        <span class="record-label">運行記録数</span>
+                        <span class="record-value">${totalOperations} 件</span>
+                    </div>
+                    <div class="record-detail">
+                        <span class="record-label">メンテナンス記録数</span>
+                        <span class="record-value">${totalMaintenance} 件</span>
+                    </div>
+                    <div class="record-detail">
+                        <span class="record-label">総メンテナンス費用</span>
+                        <span class="record-value">¥${Number(totalCost || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="record-detail">
+                        <span class="record-label">🛣️ 総高速料金</span>
+                        <span class="record-value highway-fee">¥${Number(totalHighwayFee || 0).toLocaleString()}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function exportData() {
+            const exportData = {
+                vehicles: vehicles,
+                operationRecords: operationRecords,
+                maintenanceRecords: maintenanceRecords,
+                exportDate: new Date().toISOString(),
+                version: '2.0-light'
+            };
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `vehicle-manager-backup-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importData = JSON.parse(e.target.result);
+                    if (!importData.vehicles || !Array.isArray(importData.vehicles)) {
+                        showNotification('エラー', 'ファイル形式エラー');
+                        return;
+                    }
+                    const confirmMessage = `以下のデータをインポートしますか？\n\n車両: ${importData.vehicles.length}台\n運行記録: ${importData.operationRecords?.length || 0}件\nメンテナンス記録: ${importData.maintenanceRecords?.length || 0}件`;
+                    showNotification('データインポート確認', confirmMessage, true, (confirmed) => {
+                        if (!confirmed) return;
+                        vehicles = importData.vehicles || [];
+                        operationRecords = importData.operationRecords || [];
+                        maintenanceRecords = importData.maintenanceRecords || [];
+                        saveData();
+                        refreshAllScreens();
+                        showNotification('成功', 'インポート完了！');
+                    });
+                } catch (error) {
+                    showNotification('エラー', 'データ読み込み失敗');
+                }
+            };
+            reader.onerror = function() {
+                showNotification('エラー', 'ファイル読み込みエラー');
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function clearAllData() {
+            showNotification('警告', '全てのデータを削除します。この操作は取り消せません。続行しますか？', true, (confirmed) => {
+                if (!confirmed) return;
+                showNotification('最終確認', '本当によろしいですか？', true, (finalConfirmed) => {
+                    if (!finalConfirmed) return;
+                    vehicles = [];
+                    operationRecords = [];
+                    maintenanceRecords = [];
+                    selectedVehicle = null;
+                    saveData();
+                    refreshAllScreens();
+                    showNotification('完了', '全てのデータを削除しました。');
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('✨ Driver\'s log - 愛車管理アプリ');
+            loadData();
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => { switchTab(tab.dataset.tab); });
+            });
+            const opForm = document.getElementById('operationFormElement');
+            if (opForm) opForm.addEventListener('submit', addOperationRecord);
+            const mtForm = document.getElementById('maintenanceFormElement');
+            if (mtForm) mtForm.addEventListener('submit', addMaintenanceRecord);
+            const addVehicleForm = document.getElementById('addVehicleForm');
+            if (addVehicleForm) addVehicleForm.addEventListener('submit', addVehicle);
+            const mtType = document.getElementById('mtType');
+            if (mtType) mtType.addEventListener('change', handleMaintenanceTypeChange);
+
+            const editMtType = document.getElementById('editMtType');
+            if (editMtType) editMtType.addEventListener('change', handleEditMaintenanceTypeChange);
+
+            const editOpForm = document.getElementById('editOperationForm');
+            if (editOpForm) editOpForm.addEventListener('submit', updateOperationRecord);
+
+            const editMtForm = document.getElementById('editMaintenanceForm');
+            if (editMtForm) editMtForm.addEventListener('submit', updateMaintenanceRecord);
+            const importFileInput = document.getElementById('importFile');
+            if (importFileInput) importFileInput.addEventListener('change', importData);
+            renderVehicleButtons('operationVehicleButtons', 'operation');
+            renderDataOverview();
+            renderVehiclesList();
+            console.log('✅ 初期化完了');
+        });
+    </script>
+</body>
+</html>
